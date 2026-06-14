@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OPERATOR_PRODUKSI
+  KETUA_REGU
+  ADMIN
+  UNIT_HEAD
+}
+
+enum Shift_enum {
+  SATU
+  DUA
+  TIGA
+}
+
+enum Status {
+  NORMAL
+  SEDANG
+  PARAH
+}
+
+enum Jenis_kerusakan {
+  PREVENTIVE_MAINTENANCE
+  REPAIR
+  SETTING
+  TRIAL_PRODUK
+  GMP_SAFETY
+  IMPROVEMENT
+  PROJECT
+  LAINNYA
+}
+
+
+model Users {
+  id                  Int      @id @default(autoincrement())
+  nik                 String   @unique
+  role                Role
+  name                String
+  password            String
+  email               String   @unique
+  avatar              String?
+  createdAt           DateTime @default(now())
+  monitoringProduksi  Monitoring_produksi[]
+  monitoringMesin     Monitoring_mesin[]  
+}
+
+model Produk {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  deskripsi  String   @db.Text
+  createdAt  DateTime @default(now())
+  monitoringProduksi  Monitoring_produksi[]
+}
+
+model Mesin {
+  id              Int      @id @default(autoincrement())
+  nomorMesin      String   @unique
+  kondisi         Boolean  @default(false)
+  name            String
+  deskripsi       String   @db.Text
+  createdAt       DateTime @default(now())
+  monitoringMesin Monitoring_mesin[]
+}
+
+model Shift {
+  id         Int      @id @default(autoincrement())
+  shift      Shift_enum
+  jam_masuk  DateTime
+  jam_keluar DateTime
+  createdAt  DateTime @default(now())
+  monitoringProduksi  Monitoring_produksi[]
+}
+
+model Line {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  createdAt   DateTime @default(now())
+  monitoringProduksi  Monitoring_produksi[]
+}
+
+model Monitoring_produksi {
+  id         Int       @id @default(autoincrement())
+  qrCode     String    @unique
+  name       String
+  produkId   Int
+  userId     Int
+  lineId     Int
+  shiftId    Int
+  hasil      Int?
+  reject     Int?
+  catatan    String?   @db.Text
+  target     Int?
+  konfrmasi  Boolean  @default(false)
+  unitHead   String?
+  createdAt  DateTime @default(now())
+  produk     Produk   @relation(fields: [produkId], references: [id])
+  user       Users    @relation(fields: [userId], references: [id])
+  line       Line     @relation(fields: [lineId], references: [id])
+  shift      Shift    @relation(fields: [shiftId], references: [id])
+  monitoring_mesin Monitoring_mesin[]
+}
+
+model Monitoring_mesin {
+  id                  Int       @id @default(autoincrement())
+  idProduksi          Int
+  userId              Int
+  mesinId             Int
+  status              Status
+  jenisKerusakan      Jenis_kerusakan?
+  kerusakan_lainnya   String?
+  downtime            Int       @default(0)
+  catatan             String    @db.Text
+  catatanAkhir        String?   @db.Text
+  statusAkhir         Boolean   @default(false)
+  PenyebabKerusakan   String?   @db.Text
+  TindakanPerbaikan   String?   @db.Text
+  SparePart           String?   @db.Text
+  createdAt           DateTime  @default(now())
+  jamNormal           DateTime?
+  user                Users     @relation(fields: [userId], references: [id])
+  mesin               Mesin     @relation(fields: [mesinId], references: [id])
+  produksi Monitoring_produksi? @relation(fields: [idProduksi], references: [id], onDelete: Cascade)
+  gambar              Monitoring_mesin_gambar[]
+}
+
+model Monitoring_mesin_gambar {
+  id                Int             @id @default(autoincrement())
+  monitoringMesinId Int
+  url               String
+  createdAt         DateTime        @default(now())
+  monitoring_mesin Monitoring_mesin @relation(fields: [monitoringMesinId], references: [id], onDelete: Cascade)
+}
+
