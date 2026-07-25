@@ -12,8 +12,8 @@ import laporan from "./routers/routeLaporan.js";
 
 const app = express();
 app.use(cors({
-  origin: "http://localhost:5173",
-  credentials: true
+  origin: process.env.FRONTEND_URL,
+  credentials: true,
 }));
 app.use(express.json());
 app.use(cookieParser());
@@ -27,11 +27,5 @@ app.use("/line", lineRoute);
 app.use("/produksi", produksiRoute);
 app.use("/monitoring-mesin", monitoringMesinRoute);
 app.use("/laporan", laporan);
-
-
-
-
-
-
 
 export default app;
